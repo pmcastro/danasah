@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DanaȘah 9.1 — Motor de ajedrez freeware · UCI + Xboard · NNUE</title>
+<meta name="description" content="DanaȘah 9.1 es un motor de ajedrez freeware de Pedro Castro, compatible con UCI y Xboard, con red NNUE dananet3 y versión LimitStrength de 700 a 2700 Elo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061024'/%3E%3Ctext x='32' y='47' font-size='44' text-anchor='middle' fill='%23f2c46d'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040917; --bg2:#07122a; --surface:rgba(255,255,255,.038); --surface2:rgba(255,255,255,.065);
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.17);
+  --text:#eef3fb; --muted:#98abc8; --muted2:#6c7f9e;
+  --gold:#f2c46d; --gold2:#ffe2a6; --amber:#e79a3c;
+  --blue:#4d9bff; --blue2:#8cc4ff; --cyan:#5fd0ff; --teal:#5fe0c0; --violet:#9b8cff; --green:#5fe0a0;
+  --ivory:#f7f0e0;
+  --radius:22px; --maxw:1160px;
+  --font-head:'Space Grotesk',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+::selection{background:rgba(77,155,255,.4)}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+  radial-gradient(900px 540px at 80% -10%,rgba(77,155,255,.25),transparent 62%),
+  radial-gradient(760px 520px at 4% 24%,rgba(242,196,109,.11),transparent 62%),
+  radial-gradient(700px 600px at 55% 108%,rgba(95,224,192,.10),transparent 62%),
+  linear-gradient(180deg,#040917 0%,#061027 48%,#040917 100%)}
+.bg-grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%)}
+.wrap{width:min(var(--maxw),92vw);margin:0 auto}
+
+/* Header */
+header.site{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:rgba(4,9,23,.74);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+header.site.scrolled{border-bottom-color:var(--line);background:rgba(4,9,23,.9)}
+.nav{display:flex;align-items:center;gap:18px;height:70px}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-head);font-weight:700;font-size:1.16rem;letter-spacing:.1px;flex:none}
+.brand .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:21px;color:#141006;
+  background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber));box-shadow:0 6px 22px rgba(242,196,109,.35)}
+.brand small{font-family:var(--font-mono);font-weight:500;font-size:.7rem;color:var(--gold);border:1px solid rgba(242,196,109,.35);border-radius:999px;padding:1px 7px;margin-left:2px}
+.navlinks{display:flex;gap:1px;margin-left:auto;align-items:center}
+.navlinks a{font-size:.84rem;color:var(--muted);padding:8px 9px;border-radius:999px;transition:color .2s,background .2s;white-space:nowrap}
+.navlinks a:hover{color:var(--text);background:var(--surface2)}
+.nav-actions{display:flex;align-items:center;gap:9px;flex:none}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
+.lang button{border:0;background:transparent;color:var(--muted);font-size:.76rem;font-weight:600;padding:5px 9px;border-radius:999px;cursor:pointer;transition:.2s}
+.lang button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141006}
+.nav-cta{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:.84rem;padding:9px 14px;border-radius:999px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold) 60%,var(--amber));color:#141006;box-shadow:0 8px 26px rgba(242,196,109,.28);transition:transform .2s,box-shadow .2s;white-space:nowrap}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(242,196,109,.4)}
+.nav-cta svg{width:15px;height:15px}
+.nav-cta .short{display:none}
+.burger{display:none;border:1px solid var(--line);background:var(--surface);width:40px;height:40px;border-radius:12px;cursor:pointer;align-items:center;justify-content:center}
+.burger svg{width:20px;height:20px}
+
+/* Hero */
+.hero{position:relative;padding:78px 0 54px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:44px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.76rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);
+  border:1px solid rgba(242,196,109,.28);background:rgba(242,196,109,.07);padding:7px 13px;border-radius:999px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45;transform:scale(.82)}}
+h1.hero-title{font-family:var(--font-head);font-weight:700;font-size:clamp(3rem,6.2vw,5.2rem);line-height:.98;letter-spacing:-.035em;margin:20px 0 14px}
+h1.hero-title .grad{background:linear-gradient(110deg,#fff 6%,var(--blue2) 38%,var(--gold2) 72%,var(--amber) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.hero-tag{font-family:var(--font-head);font-size:clamp(1.1rem,1.55vw,1.34rem);font-weight:500;color:#dce7f8;margin:0 0 14px;max-width:34em}
+.hero-desc{color:var(--muted);font-size:1rem;max-width:35.5em;margin:0 0 26px}
+.hero-btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 21px;border-radius:15px;font-weight:600;font-size:.95rem;cursor:pointer;border:1px solid transparent;transition:transform .2s,box-shadow .2s,background .2s,border-color .2s}
+.btn svg{width:18px;height:18px;flex:none}
+.btn-primary{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber));color:#141006;box-shadow:0 14px 38px rgba(242,196,109,.28)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 46px rgba(242,196,109,.42)}
+.btn-blue{background:linear-gradient(135deg,var(--blue2),var(--blue) 60%,#2f6fe0);color:#04112b;box-shadow:0 14px 38px rgba(77,155,255,.28)}
+.btn-blue:hover{transform:translateY(-2px);box-shadow:0 20px 46px rgba(77,155,255,.42)}
+.btn-ghost{background:var(--surface);border-color:var(--line2);color:var(--text)}
+.btn-ghost:hover{background:var(--surface2);border-color:rgba(255,255,255,.28);transform:translateY(-2px)}
+.btn .stack{display:flex;flex-direction:column;text-align:left;line-height:1.15}
+.btn .stack small{font-weight:500;font-size:.71rem;opacity:.72}
+.sha-pill{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:13px;padding:9px 10px 9px 13px;max-width:100%;width:fit-content}
+.sha-pill .lbl{font-size:.7rem;color:var(--muted2);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+.sha-pill code{font-family:var(--font-mono);font-size:.66rem;color:#c9d6ec;word-break:break-all}
+.copy-btn{border:1px solid var(--line2);background:var(--surface2);color:#dbe3f1;font-size:.73rem;font-weight:600;padding:6px 10px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.2s;flex:none}
+.copy-btn:hover{background:rgba(242,196,109,.14);border-color:rgba(242,196,109,.4);color:var(--gold2)}
+.copy-btn.ok{background:rgba(95,224,160,.15);border-color:rgba(95,224,160,.45);color:var(--green)}
+
+/* Hero art */
+.hero-art{position:relative;height:520px;perspective:1200px}
+.orb{position:absolute;left:50%;top:50%;width:420px;height:420px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,rgba(77,155,255,.32),rgba(77,155,255,.07) 44%,transparent 70%);filter:blur(2px)}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(77,155,255,.22);transform:translate(-50%,-50%)}
+.ring.r1{width:440px;height:440px;border-style:dashed;border-color:rgba(242,196,109,.26);animation:spin 46s linear infinite}
+.ring.r2{width:335px;height:335px;border-color:rgba(95,224,192,.18)}
+.ring.r3{width:550px;height:550px;border-color:rgba(255,255,255,.06)}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.logo-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-2deg);width:min(510px,92%);border-radius:24px;padding:12px;
+  background:linear-gradient(160deg,#fffdf7,#f1e7d3);border:1px solid rgba(242,196,109,.55);
+  box-shadow:0 36px 92px rgba(0,0,0,.68),0 0 0 1px rgba(0,0,0,.35) inset;animation:float 7.5s ease-in-out infinite}
+@keyframes float{50%{transform:translate(-50%,-54%) rotate(-.8deg)}}
+.logo-card img{display:block;width:100%;height:auto;border-radius:13px;background:#000}
+.art-glyph{position:absolute;font-size:74px;line-height:1;opacity:.16;color:#fff;text-shadow:0 0 30px rgba(77,155,255,.45);user-select:none;pointer-events:none;animation:drift 9s ease-in-out infinite}
+.art-glyph.g1{left:0;top:8%;font-size:86px;color:var(--blue2);opacity:.22;animation-delay:-2s}
+.art-glyph.g2{right:1%;top:4%;font-size:64px;color:var(--gold2);opacity:.2;animation-delay:-4s}
+.art-glyph.g3{right:4%;bottom:2%;font-size:90px;color:var(--blue2);opacity:.16;animation-delay:-1s}
+.art-glyph.g4{left:4%;bottom:4%;font-size:58px;color:var(--teal);opacity:.2;animation-delay:-5s}
+@keyframes drift{50%{transform:translateY(-14px) rotate(4deg)}}
+.chip{position:absolute;display:flex;align-items:center;gap:9px;font-size:.77rem;font-weight:600;color:#e8eefb;padding:9px 13px;border-radius:14px;
+  background:rgba(8,16,36,.82);border:1px solid rgba(255,255,255,.13);box-shadow:0 16px 36px rgba(0,0,0,.42);backdrop-filter:blur(10px);white-space:nowrap;animation:chipfloat 8s ease-in-out infinite}
+.chip .ic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none}
+.chip.c1{left:-2%;top:13%;animation-delay:-1s}.chip.c1 .ic{background:rgba(242,196,109,.2);color:var(--gold2)}
+.chip.c2{right:-3%;top:25%;animation-delay:-3s}.chip.c2 .ic{background:rgba(77,155,255,.2);color:var(--blue2)}
+.chip.c3{left:0;bottom:15%;animation-delay:-5s}.chip.c3 .ic{background:rgba(95,224,192,.18);color:var(--teal)}
+.chip.c4{right:-1%;bottom:7%;animation-delay:-2s}.chip.c4 .ic{background:rgba(155,140,255,.2);color:#b9afff}
+@keyframes chipfloat{50%{transform:translateY(-9px)}}
+.hero-board{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%) rotateX(62deg);width:350px;height:190px;border-radius:12px;
+  background:conic-gradient(from 0deg,rgba(77,155,255,.24) 0 25%,rgba(255,255,255,.05) 0 50%,rgba(77,155,255,.24) 0 75%,rgba(255,255,255,.05) 0);
+  background-size:46px 46px;box-shadow:0 0 60px rgba(77,155,255,.2);opacity:.75;mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent);pointer-events:none}
+
+/* Ticker */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);overflow:hidden;padding:14px 0;margin-top:26px}
+.ticker-track{display:flex;gap:34px;width:max-content;animation:ticker 36s linear infinite}
+.ticker span{display:inline-flex;align-items:center;gap:12px;font-family:var(--font-head);font-size:.85rem;font-weight:500;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ticker span::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.85}
+@keyframes ticker{to{transform:translateX(-50%)}}
+
+/* Sections */
+section{padding:86px 0 10px;position:relative}
+.sec-head{max-width:740px;margin-bottom:38px}
+h2{font-family:var(--font-head);font-weight:700;font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.06;letter-spacing:-.025em;margin:14px 0 12px}
+h2 .grad{background:linear-gradient(100deg,#fff,var(--blue2) 45%,var(--gold2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-sub{color:var(--muted);font-size:1.02rem;margin:0}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:24px;overflow:hidden;transition:transform .25s,border-color .25s,background .25s}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(77,155,255,.55),transparent 36%,transparent 64%,rgba(242,196,109,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.card:hover{transform:translateY(-4px);border-color:var(--line2);background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.card:hover::before{opacity:1}
+.ic-box{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin-bottom:16px;border:1px solid var(--line2);background:rgba(77,155,255,.12);color:var(--blue2)}
+.ic-box svg{width:22px;height:22px}
+.ic-box.gold{background:rgba(242,196,109,.11);color:var(--gold2)}
+.ic-box.green{background:rgba(95,224,160,.1);color:var(--green)}
+.ic-box.violet{background:rgba(155,140,255,.12);color:#b9afff}
+.card h3{font-family:var(--font-head);font-size:1.12rem;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}
+.card p{color:var(--muted);font-size:.93rem;margin:0}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{font-size:.72rem;font-weight:600;color:#cfd9ec;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:999px;padding:4px 10px}
+.pill.gold{color:var(--gold2);border-color:rgba(242,196,109,.3);background:rgba(242,196,109,.08)}
+.pill.blue{color:var(--blue2);border-color:rgba(77,155,255,.32);background:rgba(77,155,255,.09)}
+
+/* Compare / LimitStrength */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.engine-card{padding:0;display:flex;flex-direction:column}
+.engine-card .top{padding:26px 26px 18px;border-bottom:1px solid var(--line)}
+.engine-card .body{padding:20px 26px 26px;display:flex;flex-direction:column;gap:14px;flex:1}
+.engine-card h3{font-size:1.5rem;margin:0 0 4px}
+.engine-card .sub{color:var(--muted);font-size:.86rem;margin:0}
+.engine-card.ls{border-color:rgba(242,196,109,.32);background:linear-gradient(160deg,rgba(242,196,109,.08),rgba(255,255,255,.02) 46%)}
+.engine-card.ls .top{background:rgba(0,0,0,.2)}
+.ls-logo{width:min(230px,70%);border-radius:12px;display:block;margin-bottom:12px;border:1px solid rgba(242,196,109,.25)}
+.feature-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.feature-list li{display:flex;gap:10px;font-size:.88rem;color:var(--muted)}
+.feature-list b{color:#e3ecfa;font-weight:600}
+.feature-list li::before{content:"♞";color:var(--gold);font-size:.82rem;line-height:1.7;flex:none}
+.levels-block{margin-top:28px}
+.levels-block h3{font-family:var(--font-head);font-size:1.15rem;margin:0 0 14px}
+.levels-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lvl{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:15px;padding:13px 14px;display:flex;gap:11px;align-items:flex-start}
+.lvl .num{font-family:var(--font-mono);font-size:.7rem;color:var(--gold2);border:1px solid rgba(242,196,109,.28);background:rgba(242,196,109,.08);border-radius:8px;padding:2px 6px;flex:none;margin-top:1px}
+.lvl strong{display:block;font-family:var(--font-head);font-size:.88rem;font-weight:600;line-height:1.3}
+.lvl span{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.levels-note{margin-top:14px;font-size:.84rem;color:var(--muted2)}
+
+/* Download */
+.download-card{display:grid;grid-template-columns:1.05fr .95fr;border-radius:28px;overflow:hidden;border:1px solid rgba(77,155,255,.32);
+  background:linear-gradient(135deg,rgba(77,155,255,.14),rgba(255,255,255,.03) 40%,rgba(242,196,109,.07));box-shadow:0 40px 90px rgba(0,0,0,.45)}
+.download-main{padding:34px}
+.download-main h3{font-family:var(--font-head);font-size:2rem;letter-spacing:-.02em;margin:0 0 4px}
+.dl-meta{font-family:var(--font-mono);font-size:.78rem;color:var(--muted);margin-bottom:20px}
+.dl-btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.dl-alt{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.dl-alt .lbl{font-size:.78rem;color:var(--muted2);width:100%;margin-bottom:2px}
+.link-chip{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:500;color:#dce5f5;border:1px solid var(--line2);background:rgba(255,255,255,.04);padding:8px 12px;border-radius:11px;transition:.2s}
+.link-chip:hover{border-color:rgba(77,155,255,.5);color:var(--blue2);background:rgba(77,155,255,.1)}
+.download-side{padding:32px;background:rgba(2,6,16,.45);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.hash-box{border:1px dashed rgba(77,155,255,.45);border-radius:16px;padding:14px 15px;background:rgba(77,155,255,.06)}
+.hash-box .lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--blue2);font-weight:600;margin-bottom:7px}
+.hash-row{display:flex;gap:8px;align-items:flex-start}
+.hash-row code{font-family:var(--font-mono);font-size:.73rem;line-height:1.55;color:#d8e6fb;word-break:break-all}
+.inside-title{font-family:var(--font-head);font-size:1rem;font-weight:600;margin:0 0 9px}
+.inside{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.inside li{display:flex;gap:9px;font-size:.83rem;color:var(--muted)}
+.inside li b{color:#dbe3f1;font-weight:600}
+.inside li::before{content:"▸";color:var(--gold);font-size:.8rem;line-height:1.6}
+.dl-note{font-size:.75rem;color:var(--muted2);margin:0}
+.dl-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.mini-card{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:18px 19px}
+.mini-card h4{margin:0 0 6px;font-family:var(--font-head);font-size:.98rem;font-weight:600}
+.mini-card p{margin:0 0 10px;font-size:.84rem;color:var(--muted)}
+.mini-card a{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;color:var(--blue2)}
+.mini-card a:hover{text-decoration:underline}
+.mini-card.warn{border-color:rgba(242,196,109,.3);background:rgba(242,196,109,.05)}
+.mini-card.warn a{color:var(--gold2)}
+
+/* Config */
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin-bottom:18px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:var(--muted);font-size:.83rem;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;transition:.2s}
+.tabs button.active{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#04112b}
+.config-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:16px;align-items:start}
+.code-card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#050b1a;box-shadow:0 28px 60px rgba(0,0,0,.35)}
+.code-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.code-head .dots{display:flex;gap:6px;margin-right:6px}
+.code-head .dots i{width:10px;height:10px;border-radius:50%;background:#2a3348;display:block}
+.code-head .dots i:nth-child(1){background:#ff6b6b}.code-head .dots i:nth-child(2){background:#f2c46d}.code-head .dots i:nth-child(3){background:#5fe0a0}
+.code-head .title{font-family:var(--font-mono);font-size:.75rem;color:var(--muted)}
+.code-head .copy-btn{margin-left:auto}
+pre{margin:0;padding:20px;overflow-x:auto;font-family:var(--font-mono);font-size:.79rem;line-height:1.72;color:#c9d5ea}
+pre .c{color:#586a86}
+pre .k{color:var(--gold2)}
+pre .v{color:var(--blue2)}
+pre .s{color:var(--green)}
+.tabpane{display:none}
+.tabpane.active{display:block}
+.cfg-notes{display:grid;gap:12px}
+.cfg-note{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px 18px}
+.cfg-note h4{margin:0 0 5px;font-family:var(--font-head);font-size:.92rem;font-weight:600;color:#e9eefb}
+.cfg-note p{margin:0;font-size:.84rem;color:var(--muted)}
+.param-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.param-table th{text-align:left;color:var(--muted2);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:10px 12px;border-bottom:1px solid var(--line)}
+.param-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--muted);vertical-align:top}
+.param-table td:first-child{font-family:var(--font-mono);color:var(--gold2);white-space:nowrap}
+.param-table tr:last-child td{border-bottom:0}
+
+/* Play banner */
+.play-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;border-radius:26px;padding:32px 34px;border:1px solid rgba(242,196,109,.35);
+  background:linear-gradient(120deg,rgba(77,155,255,.22),rgba(7,18,42,.65) 48%,rgba(242,196,109,.16));box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.play-banner h3{font-family:var(--font-head);font-size:clamp(1.4rem,2.4vw,2rem);margin:0 0 6px;letter-spacing:-.02em}
+.play-banner p{margin:0;color:var(--muted);font-size:.93rem;max-width:46em}
+
+/* Elo Vasco */
+.elo-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:stretch}
+.elo-calc{padding:26px;display:flex;flex-direction:column;gap:16px}
+.mode-switch{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:rgba(0,0,0,.22);gap:3px;align-self:flex-start}
+.mode-switch button{border:0;background:transparent;color:var(--muted);font-size:.8rem;font-weight:600;padding:8px 12px;border-radius:9px;cursor:pointer}
+.mode-switch button.active{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#04112b}
+.elo-input-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.elo-input-row input[type=number]{width:130px;background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;color:var(--text);font-family:var(--font-mono);font-size:1.35rem;font-weight:500;padding:10px 13px;outline:none}
+.elo-input-row input[type=number]:focus{border-color:var(--blue)}
+.elo-input-row input[type=range]{flex:1;min-width:160px;accent-color:var(--blue)}
+.elo-result{border:1px solid rgba(242,196,109,.3);background:rgba(242,196,109,.06);border-radius:18px;padding:18px 20px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.elo-result .lab{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.elo-result .val{font-family:var(--font-head);font-size:2.5rem;font-weight:700;color:var(--gold2);line-height:1}
+.elo-formula{font-family:var(--font-mono);font-size:.75rem;color:var(--muted2);line-height:1.7}
+.elo-chart-card{padding:20px;display:flex;flex-direction:column;gap:10px}
+.elo-chart-card canvas{width:100%;height:300px;display:block;border-radius:14px;background:rgba(2,6,16,.45);border:1px solid var(--line)}
+.chart-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.76rem;color:var(--muted2)}
+.chart-legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.elo-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.fact{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:15px 16px}
+.fact strong{display:block;font-family:var(--font-head);font-size:1.05rem;color:var(--blue2)}
+.fact span{display:block;font-size:.8rem;color:var(--muted);margin-top:3px}
+
+/* History */
+.timeline{position:relative;margin-left:8px;padding-left:28px;border-left:1px solid var(--line)}
+.tl-item{position:relative;padding:0 0 24px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{content:"";position:absolute;left:-34px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--muted2)}
+.tl-item.current::before{border-color:var(--blue);background:var(--blue);box-shadow:0 0 16px rgba(77,155,255,.7)}
+.tl-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:4px}
+.tl-head strong{font-family:var(--font-head);font-size:1.1rem;font-weight:700}
+.tl-item.current .tl-head strong{color:var(--blue2)}
+.tl-head span{font-family:var(--font-mono);font-size:.73rem;color:var(--muted2)}
+.tl-item p{margin:0;color:var(--muted);font-size:.9rem}
+.story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+.story .big{font-family:var(--font-head);font-size:2.2rem;font-weight:700;color:var(--gold2);line-height:1;margin-bottom:8px}
+.story p{font-size:.87rem}
+
+/* Archive & program */
+.archive-card{padding:26px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+.archive-table{width:100%;border-collapse:collapse;font-size:.83rem;min-width:560px}
+.archive-table th{text-align:left;color:var(--muted2);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.archive-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--muted)}
+.archive-table td:first-child{color:#e6eefb;font-weight:600;white-space:nowrap}
+.archive-table tr:last-child td{border-bottom:0}
+.archive-table a{color:var(--blue2);font-weight:600;margin-left:6px;white-space:nowrap}
+.archive-table a:hover{text-decoration:underline}
+.archive-note{margin:14px 0 0;font-size:.82rem;color:var(--muted2)}
+.prog-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+.prog-card{padding:26px}
+.prog-card h3{font-size:1.25rem}
+.topic-list{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+
+/* Credits */
+.credits-card{padding:30px}
+.credits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin-top:18px}
+.credits-grid div{font-size:.88rem;color:var(--muted);display:flex;gap:9px}
+.credits-grid div::before{content:"♞";color:var(--gold);font-size:.85rem}
+.credits-grid b{color:#dbe3f1;font-weight:600}
+.license{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-size:.8rem;color:var(--muted2);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+
+/* Footer */
+footer.site{margin-top:86px;border-top:1px solid var(--line);padding:34px 0 42px;background:rgba(2,5,14,.55)}
+.foot{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.foot .left{display:flex;align-items:center;gap:12px}
+.foot .left .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:20px;color:#141006;background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber))}
+.foot small{color:var(--muted2);font-size:.78rem;display:block}
+.foot .links{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted)}
+.foot .links a:hover{color:var(--blue2)}
+.copyline{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted2);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+
+/* Reveal */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:1100px){
+  .navlinks{display:none}
+  .burger{display:inline-flex}
+  .navlinks.open{display:flex;position:absolute;top:70px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;padding:12px 4vw 16px;background:rgba(4,9,23,.98);border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
+  .navlinks.open a{padding:11px 14px}
+}
+@media (max-width:1040px){
+  .hero-grid{grid-template-columns:1fr;gap:30px}
+  .hero-art{height:460px;order:-1}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compare,.download-card,.config-grid,.elo-grid,.prog-grid{grid-template-columns:1fr}
+  .download-side{border-left:0;border-top:1px solid var(--line)}
+  .levels-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dl-extra{grid-template-columns:1fr}
+  .story-grid{grid-template-columns:1fr}
+  .nav-cta .long{display:none!important}
+  .nav-cta .short{display:inline!important}
+}
+@media (max-width:640px){
+  .g3,.g2{grid-template-columns:1fr}
+  .hero{padding-top:46px}
+  .hero-art{height:330px}
+  .logo-card{width:min(340px,94%);padding:9px;border-radius:18px}
+  .chip{font-size:.67rem;padding:6px 9px;gap:6px;border-radius:11px}
+  .chip .ic{width:19px;height:19px;font-size:11px}
+  .chip.c1{left:-1%;top:8%}.chip.c2{right:-1%;top:22%}.chip.c3{left:-1%;bottom:16%}.chip.c4{right:-1%;bottom:5%}
+  .levels-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .elo-facts{grid-template-columns:1fr}
+  .download-main,.download-side{padding:22px}
+  .credits-grid{grid-template-columns:1fr}
+  section{padding-top:62px}
+  .sha-pill{width:100%}
+  .nav{gap:8px}
+  .brand small{display:none}
+  .play-banner{padding:24px}
+}
+@media (max-width:420px){.levels-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+
+<header class="site" id="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="DanaSah">
+      <span class="mark">♞</span>
+      <span>DanaȘah <small>9.1</small></span>
+    </a>
+    <nav class="navlinks" id="navlinks" aria-label="Principal">
+      <a href="#novedades" data-i18n="nav.news">Novedades</a>
+      <a href="#limitstrength" data-i18n="nav.limit">LimitStrength</a>
+      <a href="#descarga" data-i18n="nav.download">Descargar</a>
+      <a href="#caracteristicas" data-i18n="nav.features">Características</a>
+      <a href="#configuracion" data-i18n="nav.config">Configuración</a>
+      <a href="#historia" data-i18n="nav.history">Historia</a>
+      <a href="#archivo" data-i18n="nav.archive">Archivo</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang" role="group" aria-label="Idioma">
+        <button type="button" data-lang="es" class="active">ES</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <a class="nav-cta" href="#descarga">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span class="long" data-i18n="nav.cta">Descargar 9.1</span><span class="short" style="display:none" data-i18n="nav.ctaShort">ZIP</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Menú" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Motor freeware · Desde 2004 · Hecho en Euskadi</span></span>
+      <h1 class="hero-title">Dana<span class="grad">Șah</span> 9.1</h1>
+      <p class="hero-tag" data-i18n="hero.tagline">UCI + Xboard · NNUE dananet3 · Windows, Linux y Android. Un motor con dos personalidades: a toda fuerza o a tu nivel.</p>
+      <p class="hero-desc" data-i18n="hero.desc">El nombre lo dice todo: Dana (Daniela) + Șah, ajedrez en rumano. Pedro Castro lo desarrolla desde 2004, cuando nació como Eire 1.0 en un pub de Euskadi. Veinte años después, la serie 9.x da el salto a las redes neuronales NNUE.</p>
+      <div class="hero-btns">
+        <a class="btn btn-primary" href="danasah91.zip" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span class="stack"><span data-i18n="hero.btnDownload">Descargar DanaSah 9.1</span><small data-i18n="hero.btnSmall">ZIP · Windows 32/64 + Linux 64</small></span>
+        </a>
+        <a class="btn btn-ghost" href="http://danasah.pythonanywhere.com/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span data-i18n="hero.btnPlay">Jugar online</span>
+        </a>
+      </div>
+      <div class="sha-pill">
+        <span class="lbl">SHA-256</span>
+        <code id="heroSha">E3C0A2065311CBFA7CBEFB4FF94129A051F338FAD987F0BC2ECFC29A9783354C</code>
+        <button class="copy-btn" data-copy="#heroSha" data-i18n="hero.copy">Copiar</button>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <span class="art-glyph g1">♞</span><span class="art-glyph g2">♛</span><span class="art-glyph g3">♜</span><span class="art-glyph g4">♝</span>
+      <div class="logo-card"><img src="logo.png" alt="DanaȘah — by Pedro Castro" width="1700" height="760"></div>
+      <div class="chip c1"><span class="ic">◈</span><span data-i18n="hero.v1">NNUE dananet3</span></div>
+      <div class="chip c2"><span class="ic">⚡</span><span data-i18n="hero.v2">CCRL 3251 · 9.1 64-bit</span></div>
+      <div class="chip c3"><span class="ic">⌘</span><span data-i18n="hero.v3">UCI + Xboard + Chess960</span></div>
+      <div class="chip c4"><span class="ic">✦</span><span data-i18n="hero.v4">LimitStrength · 700–2700 Elo</span></div>
+      <div class="hero-board"></div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+<!-- NOVEDADES -->
+<section id="novedades">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="new.eyebrow">Novedades</span></span>
+      <h2><span data-i18n="new.title1">La versión</span> <span class="grad">9.1</span></h2>
+      <p class="sec-sub" data-i18n="new.sub">Publicada el 19 de octubre de 2023. Estas son las claves del salto a la serie 9.x.</p>
+    </div>
+    <div class="grid g3" id="newsGrid"></div>
+  </div>
+</section>
+
+<!-- LIMITSTRENGTH -->
+<section id="limitstrength">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="ls.eyebrow">Dos versiones</span></span>
+      <h2><span data-i18n="ls.title1">DanaȘah o DanaȘah</span> <span class="grad">LimitStrength</span></h2>
+      <p class="sec-sub" data-i18n="ls.sub">A toda fuerza para torneos y análisis, o con fuerza limitada para jugar contra personas, máquinas dedicadas o motores más flojos.</p>
+    </div>
+    <div class="compare">
+      <article class="card engine-card reveal">
+        <div class="top">
+          <h3>DanaȘah <span style="color:var(--muted2);font-weight:400;font-size:1rem">9.1</span></h3>
+          <p class="sub" data-i18n="ls.stdSub">El motor en plena forma</p>
+        </div>
+        <div class="body">
+          <ul class="feature-list" id="stdList"></ul>
+          <div class="pill-row">
+            <span class="pill blue" data-i18n="ls.stdP1">NNUE dananet3</span>
+            <span class="pill" data-i18n="ls.stdP2">CCRL 3251 (9.1 64-bit, 40/15)</span>
+            <span class="pill gold" data-i18n="ls.stdP3">Torneos · análisis · test</span>
+          </div>
+        </div>
+      </article>
+      <article class="card engine-card ls reveal">
+        <div class="top">
+          <h3>DanaȘah LimitStrength <span style="color:var(--muted2);font-weight:400;font-size:1rem">9.1</span></h3>
+          <img class="ls-logo" src="logo_ls.png" alt="DanaSah LS — LimitStrength by Pedro Castro" width="400" height="160">
+          <p class="sub" data-i18n="ls.lsSub">La misma familia, pensada para jugar contra humanos</p>
+        </div>
+        <div class="body">
+          <ul class="feature-list" id="lsList"></ul>
+          <div class="pill-row">
+            <span class="pill gold" data-i18n="ls.lsP1">Elo 700–2700</span>
+            <span class="pill" data-i18n="ls.lsP2">FIDE · USCF · ACTIVE · CCRL</span>
+            <span class="pill blue" data-i18n="ls.lsP3">10 niveles fáciles</span>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="levels-block reveal">
+      <h3 data-i18n="ls.levelsTitle">Los 10 niveles fáciles (easylevel)</h3>
+      <div class="levels-grid" id="levelsGrid"></div>
+      <p class="levels-note" data-i18n="ls.levelsNote">Con easylevel distinto de 0 el motor elige un Elo aleatorio dentro del intervalo de cada nivel en cada partida; no hace falta activar limitstrength y el valor de elo no se usa. El nivel 0 deja la regulación por Elo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DESCARGA -->
+<section id="descarga">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="dl.eyebrow">Descarga</span></span>
+      <h2><span data-i18n="dl.title1">Llévate</span> <span class="grad">DanaȘah 9.1</span></h2>
+      <p class="sec-sub" data-i18n="dl.sub">Paquete oficial para Windows y Linux. También puedes descargarlo desde MediaFire o jugar online a la versión LimitStrength.</p>
+    </div>
+    <div class="download-card reveal">
+      <div class="download-main">
+        <h3>danasah91.zip</h3>
+        <div class="dl-meta" data-i18n="dl.meta">__DS91_SIZE__ bytes · Windows 32/64 bits y Linux 64 bits · AVX2, modern, SSE2 y basic</div>
+        <div class="dl-btns">
+          <a class="btn btn-primary" href="danasah91.zip" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span class="stack"><span data-i18n="dl.btnZip">Descargar 9.1 (espejo)</span><small data-i18n="dl.btnZipSmall">ZIP oficial · rápido y con HTTPS</small></span>
+          </a>
+          <a class="btn btn-ghost" href="https://www.mediafire.com/file/o4va53hqwfzb11r/danasah91.zip/file" target="_blank" rel="noopener">
+            <span data-i18n="dl.btnMediafire">MediaFire original</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+          </a>
+        </div>
+        <div class="dl-alt">
+          <span class="lbl" data-i18n="dl.altTitle">Otras descargas y recursos</span>
+          <a class="link-chip" href="http://danasah.pythonanywhere.com/" target="_blank" rel="noopener"><span data-i18n="dl.altWebgui">Jugar online (Web GUI)</span> ↗</a>
+          <a class="link-chip" href="https://sites.google.com/site/danasah/home" target="_blank" rel="noopener"><span data-i18n="dl.altOld">Web original en Google Sites</span> ↗</a>
+          <a class="link-chip" href="https://sourceforge.net/projects/chess-engines-for-android/" target="_blank" rel="noopener">Archimedeschess ↗</a>
+        </div>
+      </div>
+      <div class="download-side">
+        <div class="hash-box">
+          <div class="lbl">SHA-256 · danasah91.zip</div>
+          <div class="hash-row">
+            <code id="dlSha">E3C0A2065311CBFA7CBEFB4FF94129A051F338FAD987F0BC2ECFC29A9783354C</code>
+            <button class="copy-btn" data-copy="#dlSha" data-i18n="hero.copy">Copiar</button>
+          </div>
+        </div>
+        <div>
+          <h4 class="inside-title" data-i18n="dl.insideTitle">Qué lleva dentro</h4>
+          <ul class="inside" id="insideList"></ul>
+        </div>
+        <p class="dl-note" data-i18n="dl.note">Freeware y software libre con licencia GNU GPL v3 · © Pedro Castro. Incluye código fuente.</p>
+      </div>
+    </div>
+    <div class="dl-extra">
+      <div class="mini-card reveal">
+        <h4 data-i18n="dl.androidT">Android 9.0 (arm7 / arm8)</h4>
+        <p data-i18n="dl.androidD">Compilado por Archimedeschess: versión normal y LimitStrength para Android de 32 y 64 bits.</p>
+        <a href="https://www.mediafire.com/file/og414os6hazr3na/DanaSah_9.0.zip/file" target="_blank" rel="noopener">DanaSah 9.0 ↗</a><br>
+        <a href="https://www.mediafire.com/file/gnvvoqvoajq4hpa/DanaSah_LimitStrength_9.0.zip/file" target="_blank" rel="noopener">DanaSah LimitStrength 9.0 ↗</a>
+      </div>
+      <div class="mini-card warn reveal">
+        <h4 data-i18n="dl.andNoteT">Nota para Android 10 o superior</h4>
+        <p data-i18n="dl.andNoteD">DanaSah no es OEX: usa DroidFish desde F-Droid o Chess for Android 6.2.1. Para NNUE indica la ruta completa a dananet2.nnue (memoria interna).</p>
+        <a href="https://f-droid.org/" target="_blank" rel="noopener">F-Droid ↗</a>
+      </div>
+      <div class="mini-card reveal">
+        <h4 data-i18n="dl.tbT">Finales: bitbases y tablebases</h4>
+        <p data-i18n="dl.tbD">Bitbases Scorpio de 5 piezas (205 MB) y tablebases Gaviota de 4 piezas (26 MB). El paquete ya trae 4 piezas Scorpio y 3 Gaviota.</p>
+        <a href="http://www.mediafire.com/file/5a2fpvq6u4w6d2e/egbb5men.zip" target="_blank" rel="noopener">egbb5men.zip ↗</a><br>
+        <a href="http://www.mediafire.com/file/93d469s1020blb3/gtb4men.zip" target="_blank" rel="noopener">gtb4men.zip ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CARACTERISTICAS -->
+<section id="caracteristicas">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="feat.eyebrow">Características</span></span>
+      <h2><span data-i18n="feat.title1">Veinte años de</span> <span class="grad" data-i18n="feat.title2">programación de ajedrez de verdad</span></h2>
+      <p class="sec-sub" data-i18n="feat.sub">De Eire 1.0 a la NNUE dananet3: búsqueda, evaluación, finales y variantes.</p>
+    </div>
+    <div class="grid g3" id="featuresGrid"></div>
+  </div>
+</section>
+
+<!-- CONFIGURACION -->
+<section id="configuracion">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="cfg.eyebrow">Configuración</span></span>
+      <h2><span data-i18n="cfg.title1">Ajustado</span> <span class="grad" data-i18n="cfg.title2">a tu gusto</span></h2>
+      <p class="sec-sub" data-i18n="cfg.sub">En Xboard se configura con danacfg.txt (junto al ejecutable); en UCI, desde las opciones de la interfaz.</p>
+    </div>
+    <div class="tabs reveal" role="tablist">
+      <button type="button" class="active" data-tab="cfgfile" data-i18n="cfg.tabFile">danacfg.txt (Xboard)</button>
+      <button type="button" data-tab="params" data-i18n="cfg.tabParams">Parámetros</button>
+      <button type="button" data-tab="endgames" data-i18n="cfg.tabEnd">Finales</button>
+    </div>
+    <div class="config-grid">
+      <div class="reveal">
+        <div class="code-card tabpane active" id="pane-cfgfile">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">danacfg.txt · valores iniciales</span><button class="copy-btn" data-copy="#codeCfg" data-i18n="hero.copy">Copiar</button></div>
+<pre id="codeCfg"><span class="c"># --- Fuerza (solo LimitStrength) ---</span>
+<span class="k">limitstrength</span>          <span class="s">true</span>
+<span class="k">elo</span>                    <span class="s">1500</span>
+<span class="k">elo_type</span>               <span class="s">FIDE</span>     <span class="c"># FIDE, USCF, ACTIVE, CCRL</span>
+<span class="k">style</span>                  <span class="s">3</span>        <span class="c"># 1-5 (aún no implementado)</span>
+<span class="k">adjust_strength</span>        <span class="s">0</span>        <span class="c"># -200 a 200</span>
+<span class="k">diff_ssdf_active</span>       <span class="s">-125</span>     <span class="c"># -200 a 0 (solo ACTIVE)</span>
+<span class="k">easylevel</span>              <span class="s">0</span>        <span class="c"># 0 = Elo; 1-10 = niveles fáciles</span>
+
+<span class="c"># --- Libro de aperturas (PolyGlot) ---</span>
+<span class="k">ownbook</span>                <span class="s">true</span>
+<span class="k">book</span>                   <span class="s">../book/book.bin</span>
+
+<span class="c"># --- Tablas hash ---</span>
+<span class="k">hash</span>                   <span class="s">256</span>
+
+<span class="c"># --- Bitbases Scorpio (egbb) ---</span>
+<span class="k">egbb_path</span>              <span class="s">../egbb/</span>
+<span class="k">egbb_men</span>               <span class="s">4</span>
+<span class="k">egbb_cache_size</span>        <span class="s">4</span>
+<span class="k">egbb_load_type</span>         <span class="s">1</span>
+<span class="k">use_egbb</span>               <span class="s">1</span>
+
+<span class="c"># --- Tablebases Gaviota (gtb) ---</span>
+<span class="k">egtb_path</span>              <span class="s">../gtb/gtb4/</span>
+<span class="k">egtb_cache_size</span>        <span class="s">16</span>
+<span class="k">use_egtb</span>               <span class="s">1</span>
+
+<span class="c"># --- Varios ---</span>
+<span class="k">noise</span>                  <span class="s">0</span></pre>
+        </div>
+        <div class="code-card tabpane" id="pane-params">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">Parámetros · resumen</span></div>
+          <div style="padding:6px 8px 10px">
+          <table class="param-table">
+            <thead><tr><th data-i18n="cfg.thParam">Parámetro</th><th data-i18n="cfg.thValue">Valores</th><th data-i18n="cfg.thDesc">Para qué sirve</th></tr></thead>
+            <tbody id="paramBody"></tbody>
+          </table>
+          </div>
+        </div>
+        <div class="code-card tabpane" id="pane-endgames">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">Finales · configuración recomendada</span></div>
+<pre><span class="c"># Orden de preferencia (de mejor a más ligero)</span>
+1. <span class="v">5 piezas Gaviota</span> sin bitbases
+2. <span class="v">4 piezas Gaviota</span> + <span class="v">5 piezas Scorpio</span>
+3. <span class="v">5 piezas Scorpio</span> sin tablebases
+4. <span class="v">4 piezas Gaviota</span> sin bitbases
+5. <span class="v">3 piezas Gaviota</span> + <span class="v">4 piezas Scorpio</span> (incluidas)
+
+<span class="c"># Consejo: las bitbases de 6 piezas de Scorpio</span>
+<span class="c"># son solo para análisis; en partida pueden costar ~15 Elo.</span>
+<span class="c"># Con 5 piezas Gaviota: egtb_cache_size 16 o más (64 recomendado).</span></pre>
+        </div>
+      </div>
+      <div class="cfg-notes reveal">
+        <div class="cfg-note"><h4 data-i18n="cfg.n1t">danacfg.txt y Xboard</h4><p data-i18n="cfg.n1d">El archivo va en la misma carpeta que el ejecutable. Edítalo con el Bloc de notas, guárdalo y reinicia el motor para que lea los cambios. El mismo ejecutable sirve para Xboard y UCI: solo indica a la interfaz qué protocolo usar.</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n2t">En UCI</h4><p data-i18n="cfg.n2d">No hay archivo de configuración: los parámetros se cambian en la interfaz y suelen aplicarse al instante (reinicia o empieza partida nueva si quieres asegurarte). Si una GUI antigua no envía ucinewgame, activa «GUI Has Ucinewgame Command» (por ejemplo, Fritz 9).</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n3t">Libro y fuerza</h4><p data-i18n="cfg.n3d">El libro PolyGlot (Rebel/Prodeo) es opcional: actívalo con ownbook o el checkbox OwnBook de la GUI. En LimitStrength la profundidad del libro depende del Elo: unos elo/100 medios movimientos (entre 1 y 25).</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n4t">Chess960</h4><p data-i18n="cfg.n4d">Soporta xFEN (KQkq) y ShredderFEN (HAha). En Xboard no hay que activar nada; en UCI marca UCI_chess960. Compatible con posiciones iniciales Fischer Random.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JUGAR -->
+<section id="jugar">
+  <div class="wrap">
+    <div class="play-banner reveal">
+      <div>
+        <span class="eyebrow" style="margin-bottom:12px"><span class="dot"></span><span data-i18n="play.eyebrow">Juega ahora</span></span>
+        <h3 data-i18n="play.title">¿Te atreves con DanaSah LimitStrength?</h3>
+        <p data-i18n="play.desc">Prueba la versión de fuerza limitada directamente en el navegador, sin instalar nada. Elige nivel y juega una partida contra el motor.</p>
+      </div>
+      <a class="btn btn-blue" href="http://danasah.pythonanywhere.com/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span data-i18n="play.btn">Abrir el Web GUI</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORIA -->
+<section id="historia">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="hist.eyebrow">Historia</span></span>
+      <h2><span data-i18n="hist.title1">De Eire 1.0 a</span> <span class="grad">DanaȘah 9.1</span></h2>
+      <p class="sec-sub" data-i18n="hist.sub">El nombre nació en un pub irlandés: Eire. Lo que empezó como un programa para un torneo local es hoy un motor con veinte años de evolución.</p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="story-grid" id="stories"></div>
+  </div>
+</section>
+
+<!-- ARCHIVO -->
+<section id="archivo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="arch.eyebrow">Archivo</span></span>
+      <h2><span data-i18n="arch.title1">Versiones</span> <span class="grad" data-i18n="arch.title2">antiguas</span></h2>
+      <p class="sec-sub" data-i18n="arch.sub">Todas las versiones del motor desde 2004, con su fecha y su Elo cuando se conoce.</p>
+    </div>
+    <div class="card archive-card reveal">
+      <div class="table-wrap">
+        <table class="archive-table">
+          <thead><tr><th data-i18n="arch.thVer">Versión</th><th data-i18n="arch.thDate">Fecha</th><th data-i18n="arch.thElo">Elo</th><th data-i18n="arch.thNotes">Notas</th></tr></thead>
+          <tbody id="archiveBody"></tbody>
+        </table>
+      </div>
+      <p class="archive-note" data-i18n="arch.note">Los enlaces antiguos de descarga de Google Sites están caídos o en revisión; las copias de versiones antiguas se irán recuperando (por ejemplo, desde MediaFire) y se enlazarán aquí.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRAMACION -->
+<section id="programacion">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="prog.eyebrow">Programación</span></span>
+      <h2><span data-i18n="prog.title1">Aprende cómo se hace</span> <span class="grad" data-i18n="prog.title2">un motor</span></h2>
+      <p class="sec-sub" data-i18n="prog.sub">DanaSah es software libre (GPLv3) y Pedro escribió un curso en español para entender por dentro un motor de ajedrez en C.</p>
+    </div>
+    <div class="prog-grid">
+      <div class="card prog-card reveal">
+        <h3 data-i18n="prog.c1t">Dentro de un motor de ajedrez</h3>
+        <p data-i18n="prog.c1d">Catorce lecciones en PDF con su código en C: desde las definiciones y variables hasta la generación de movimientos, el protocolo Xboard, FEN, libro de aperturas, bitbases, ataques y la búsqueda. Incluye guía de IDEs gratuitos y dos vídeos de ejemplo.</p>
+        <div class="topic-list">
+          <span class="pill">C</span><span class="pill">main y variables</span><span class="pill">Xboard</span><span class="pill">FEN</span><span class="pill">move generation</span><span class="pill">search</span><span class="pill">bitbases</span>
+        </div>
+        <a class="btn btn-blue" href="https://drive.google.com/folderview?id=1q-cVdWjZiUcSFR-AzQhxq3CYQFMx1PZm" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-7l-2-2H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1z"/></svg>
+          <span data-i18n="prog.btn">Abrir carpeta del curso (Google Drive)</span>
+        </a>
+      </div>
+      <div class="cfg-notes reveal">
+        <div class="cfg-note"><h4 data-i18n="prog.n1t">Código abierto</h4><p data-i18n="prog.n1d">DanaSah se distribuye bajo licencia GNU GPL v3. El código fuente en C está incluido en el paquete de descarga, en la carpeta src.</p></div>
+        <div class="cfg-note"><h4 data-i18n="prog.n2t">Nombres en castellano</h4><p data-i18n="prog.n2d">Los archivos del motor usan nombres castellanos (definiciones.h, variables.c, buscar, movimientos, atacado…). El curso aprovecha ese código real para explicar desde cero la programación en C.</p></div>
+        <div class="cfg-note"><h4 data-i18n="prog.n3t">Vídeos</h4><p data-i18n="prog.n3d">Dos vídeos complementarios muestran cómo montar Dev-C++ y cómo compilar ejecutables de 32 y 64 bits. Los encontrarás en la carpeta del curso.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CREDITOS -->
+<section id="creditos">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="cred.eyebrow">Créditos</span></span>
+      <h2><span data-i18n="cred.title1">Hecho con ayuda</span></h2>
+      <p class="sec-sub" data-i18n="cred.sub">DanaȘah existe gracias a estas personas y proyectos.</p>
+    </div>
+    <div class="card credits-card reveal">
+      <p style="margin:0;color:var(--muted);font-size:.94rem" data-i18n="cred.authors">DanaȘah es un motor de Pedro Castro (Euskadi, España). Nació en 2004 como Eire y en 2005 adoptó su nombre actual.</p>
+      <div class="credits-grid" id="creditsGrid"></div>
+      <div class="license" data-i18n="cred.license">GNU GPL v3 · software libre y código abierto</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot">
+      <div class="left">
+        <span class="mark">♞</span>
+        <div><strong style="font-family:var(--font-head)">DanaȘah 9.1</strong><small data-i18n="foot.tag">Motor de ajedrez · UCI + Xboard · NNUE</small></div>
+      </div>
+      <div class="links">
+        <a href="#descarga" data-i18n="nav.download">Descargar</a>
+        <a href="http://danasah.pythonanywhere.com/" target="_blank" rel="noopener" data-i18n="foot.play">Jugar online ↗</a>
+        <a href="https://elo-vasco.duckdns.org/" target="_blank" rel="noopener" data-i18n="foot.elo">Calculadora Elo Vasco ↗</a>
+        <a href="https://caligula-chess.duckdns.org/" target="_blank" rel="noopener">Caligula ↗</a>
+        <a href="http://my.cbox.ws/pedrox37" target="_blank" rel="noopener" data-i18n="foot.chat">Chat / Preguntas ↗</a>
+        <a href="https://sites.google.com/site/danasah/home" target="_blank" rel="noopener" data-i18n="foot.old">Web antigua ↗</a>
+      </div>
+    </div>
+    <div class="copyline">
+      <span data-i18n="foot.copy">© Pedro Castro · DanaȘah 9.1 · GNU GPL v3</span>
+      <span data-i18n="foot.made">Octubre de 2023</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const DATASET = {
+  ticker: {
+    es: ['UCI + Xboard','NNUE dananet3','CCRL 3251 (9.1)','LimitStrength 700–2700','Libro PolyGlot','Bitbases Scorpio','Tablebases Gaviota','Chess960','Windows · Linux · Android'],
+    en: ['UCI + Xboard','NNUE dananet3','CCRL 3251 (9.1)','LimitStrength 700–2700','PolyGlot book','Scorpio bitbases','Gaviota tablebases','Chess960','Windows · Linux · Android']
+  },
+  news: [
+    {ic:'chip', cls:'gold', es:['NNUE dananet3', 'Nueva red entrenada con unos 600 millones de posiciones generadas con dananet2 y evaluadas a profundidad 9. Parece algo más fuerte: unos +15 Elo.'], en:['NNUE dananet3', 'New network trained on about 600 million positions generated with dananet2 and evaluated at depth 9. Slightly stronger: around +15 Elo.']},
+    {ic:'bug', cls:'green', es:['Error corregido sin NNUE', 'Se corrigió el fallo de evaluación que aparecía cuando no se usaba NNUE. La versión 9.0 lo tenía; 9.1 lo arregla.'], en:['Bug fixed without NNUE', 'Fixed an evaluation bug that showed up when NNUE was not used. Version 9.0 had it; 9.1 fixes it.']},
+    {ic:'platforms', cls:'', es:['Linux por primera vez', 'Las versiones con NNUE estrenan compilación para Linux de 64 bits, además de las de Windows de 32 y 64 bits.'], en:['Linux for the first time', 'The NNUE versions now ship with a 64-bit Linux build, alongside the 32-bit and 64-bit Windows builds.']},
+    {ic:'levels', cls:'violet', es:['LimitStrength 9.1', 'También hay versión de fuerza limitada. No usa NNUE en la evaluación; los cambios frente a la LimitStrength anterior son pequeños.'], en:['LimitStrength 9.1', 'A limited-strength build is included too. It does not use NNUE in evaluation; changes from the previous LimitStrength release are small.']},
+    {ic:'code', cls:'', es:['Múltiples binarios', 'AVX2, modern (SSE4.1), SSE2 y basic para Windows; AVX2, modern y SSE2 para Linux. Elige el que mejor encaje con tu procesador.'], en:['Multiple builds', 'AVX2, modern (SSE4.1), SSE2 and basic for Windows; AVX2, modern and SSE2 for Linux. Pick the one that matches your CPU.']},
+    {ic:'android', cls:'cyan', es:['Android 9.0', 'DanaSah 9.0 y LimitStrength 9.0 para Android (arm7 y arm8), compilados por Archimedeschess. En Android 10+ hay que usar DroidFish o Chess for Android 6.2.1.'], en:['Android 9.0', 'DanaSah 9.0 and LimitStrength 9.0 for Android (arm7 and arm8), compiled by Archimedeschess. On Android 10+ use DroidFish or Chess for Android 6.2.1.']}
+  ],
+  stdList: {
+    es: [['Evaluación NNUE','Red dananet3 en la versión 9.1, con evaluación clásica disponible como alternativa.'],['Protocolos','UCI y Xboard con el mismo ejecutable; Chess960 en ambos.'],['Libro y finales','Libro PolyGlot Rebel/Prodeo, bitbases Scorpio y tablebases Gaviota.'],['Para quién','Torneos, pruebas contra otros motores, análisis y estudio. CCRL 40/15 (18-dic-2026): 3251 Elo con la 9.1 de 64 bits.']],
+    en: [['NNUE evaluation','dananet3 network in 9.1, with classic evaluation available as a fallback.'],['Protocols','UCI and Xboard with the same binary; Chess960 on both.'],['Book & endgames','Rebel/Prodeo PolyGlot book, Scorpio bitbases and Gaviota tablebases.'],['Who it is for','Tournaments, engine-vs-engine testing, analysis and study. CCRL 40/15 (18 Dec 2026): 3251 Elo for 9.1 64-bit.']]
+  },
+  lsList: {
+    es: [['Elo regulable','De 700 a 2700, con escalas FIDE, USCF, ACTIVE (máquinas dedicadas) o CCRL.'],['Ajuste fino','adjust_strength de -200 a +200 para afinar la fuerza sin tocar el código.'],['Niveles fáciles','10 niveles con sorteo de Elo dentro de un intervalo en cada partida.'],['Sin NNUE','La versión LimitStrength usa evaluación clásica; el libro limita su profundidad según el Elo.'],['Para quién','Partidas contra humanos, máquinas dedicadas o motores más débiles.']],
+    en: [['Adjustable Elo','From 700 to 2700, with FIDE, USCF, ACTIVE (dedicated machines) or CCRL scales.'],['Fine tuning','adjust_strength from -200 to +200 to tune strength without touching the code.'],['Easy levels','10 levels that draw a random Elo inside a window every game.'],['No NNUE','LimitStrength uses classic evaluation; book depth is capped according to Elo.'],['Who it is for','Games against humans, dedicated machines or weaker engines.']]
+  },
+  levels: [
+    ['0','No easy level','Sin nivel fácil','Regulación por Elo'],
+    ['1','Random move','Jugada aleatoria','Random move'],
+    ['2','Newcomer','Principiante','Elo 500 – 999'],
+    ['3','Beginner','Aficionado','Elo 1000 – 1199'],
+    ['4','Weak club player','Jugador de club flojo','Elo 1200 – 1399'],
+    ['5','Average club player','Jugador de club medio','Elo 1400 – 1699'],
+    ['6','Strong club player','Jugador de club fuerte','Elo 1700 – 1999'],
+    ['7','Expert','Experto','Elo 2000 – 2199'],
+    ['8','Candidate Master (CM)','Maestro Candidato (CM)','Elo 2200 – 2299'],
+    ['9','FIDE Master (FM)','Maestro FIDE (FM)','Elo 2300 – 2399'],
+    ['10','International Master (IM)','Maestro Internacional (IM)','Elo 2400 – 2499']
+  ],
+  inside: {
+    es: [['Windows/','binarios de 32 y 64 bits (AVX2, modern, SSE2 y basic) para UCI/Xboard, la compilación LimitStrength, dananet3.nnue y danacfg.txt'],['Linux/','binarios de 64 bits (AVX2, modern y SSE2), LimitStrength, dananet3.nnue y danacfg.txt'],['book/','libro de aperturas PolyGlot (Rebel/Prodeo)'],['egbb/ y gtb/','bitbases Scorpio de 4 piezas y tablebases Gaviota de 3 piezas incluidas, con sus librerías'],['src/','código fuente en C (GNU GPL v3)'],['readme.txt y copyingL.txt','documentación y licencia GPL']],
+    en: [['Windows/','32-bit and 64-bit binaries (AVX2, modern, SSE2 and basic) for UCI/Xboard, the LimitStrength build, dananet3.nnue and danacfg.txt'],['Linux/','64-bit binaries (AVX2, modern and SSE2), LimitStrength, dananet3.nnue and danacfg.txt'],['book/','PolyGlot opening book (Rebel/Prodeo)'],['egbb/ & gtb/','4-men Scorpio bitbases and 3-men Gaviota tablebases included, with their libraries'],['src/','C source code (GNU GPL v3)'],['readme.txt & copyingL.txt','documentation and GPL licence']]
+  },
+  features: [
+    {ic:'code', cls:'', es:['UCI + Xboard', 'Compatible con Fritz, Shredder, Arena, WinBoard, ChessGUI, Xboard y las principales GUIs de Android. Un solo ejecutable para ambos protocolos.'], en:['UCI + Xboard', 'Works with Fritz, Shredder, Arena, WinBoard, ChessGUI, Xboard and the main Android GUIs. One binary for both protocols.']},
+    {ic:'chip', cls:'gold', es:['NNUE dananet3', 'La serie 9.x lee redes neuronales NNUE. La 9.1 usa dananet3.nnue; el paquete incluye la red y también se puede jugar con evaluación clásica.'], en:['NNUE dananet3', 'The 9.x line reads NNUE networks. 9.1 uses dananet3.nnue; the network is included and classic evaluation is also available.']},
+    {ic:'search', cls:'', es:['Búsqueda', 'Profundización iterativa con ventanas de aspiración, PVS, quiescencia, null move adaptativo (R = 2-5), extensiones, razoring, futility, LMR, LMP, delta pruning y SEE.'], en:['Search', 'Iterative deepening with aspiration windows, PVS, quiescence, adaptive null move (R = 2-5), extensions, razoring, futility, LMR, LMP, delta pruning and SEE.']},
+    {ic:'levels', cls:'green', es:['Evaluación', 'Material, tablas pieza-casilla, movilidad, estructura de peones, columnas abiertas, seguridad y ataque al rey; lazy eval con caché y red NNUE en 9.x.'], en:['Evaluation', 'Material, piece-square tables, mobility, pawn structure, open files, king safety and king attack; lazy eval with cache and NNUE in 9.x.']},
+    {ic:'book', cls:'', es:['Libro PolyGlot', 'Libro Rebel/Prodeo en formato PolyGlot incluido. Se activa con ownbook (Xboard) o OwnBook (UCI) y en LimitStrength su profundidad se ajusta al Elo.'], en:['PolyGlot book', 'Rebel/Prodeo PolyGlot book included. Enable it with ownbook (Xboard) or OwnBook (UCI); in LimitStrength its depth follows the Elo.']},
+    {ic:'search', cls:'violet', es:['Finales', 'Bitbases Scorpio de hasta 6 piezas (las de 6 solo para análisis) y tablebases Gaviota de hasta 5 piezas con distancia al mate.'], en:['Endgames', 'Scorpio bitbases up to 6 men (6-men only for analysis) and Gaviota tablebases up to 5 men with distance to mate.']},
+    {ic:'platforms', cls:'cyan', es:['Chess960 y plataformas', 'Fischer Random en Xboard y UCI (UCI_chess960). Windows, Linux y Android; también hubo versiones para Pocket PC y Mac.'], en:['Chess960 & platforms', 'Fischer Random on Xboard and UCI (UCI_chess960). Windows, Linux and Android; older Pocket PC and Mac builds also exist.']},
+    {ic:'heart', cls:'green', es:['20 años de historia', 'Eire 1.0 (2004), primer DanaSah (2005), UCI en 6.5 (2017), NNUE en 8.8/9.0 (2021) y dananet3 en 9.1 (2023).'], en:['20 years of history', 'Eire 1.0 (2004), first DanaSah (2005), UCI in 6.5 (2017), NNUE in 8.8/9.0 (2021) and dananet3 in 9.1 (2023).']}
+  ],
+  params: {
+    es: [
+      ['limitstrength','true / false','Activa o desactiva la regulación de fuerza (solo LimitStrength).'],
+      ['elo','700 – 2700','Fuerza objetivo.'],
+      ['elo_type','FIDE, USCF, ACTIVE, CCRL','Escala del Elo (FIDE por defecto).'],
+      ['style','1 – 5','Muy pasivo (1) a muy agresivo (5); 3 es normal. No implementado por ahora.'],
+      ['adjust_strength','-200 – 200','Ajuste fino del Elo sin cambiar las fórmulas.'],
+      ['diff_ssdf_active','-200 – 0','Diferencia entre listas SSDF y ACTIVE (solo elo_type ACTIVE).'],
+      ['easylevel','0 – 10','Nivel fácil; 0 usa la regulación por Elo.'],
+      ['ownbook','true / false','Usar el libro de aperturas propio.'],
+      ['book','ruta','Fichero PolyGlot; si está en la misma carpeta basta el nombre.'],
+      ['hash','MB','Tamaño de la tabla hash (valor inicial 256).'],
+      ['egbb_path · egbb_men · egbb_cache_size · egbb_load_type · use_egbb','ruta · piezas · MB · 0/1 · 0/1','Bitbases Scorpio (por defecto 4 piezas, caché 4 MB, carga 1).'],
+      ['egtb_path · egtb_cache_size · use_egtb','ruta · MB · 0/1','Tablebases Gaviota (por defecto ../gtb/gtb4/, caché 16 MB).'],
+      ['noise','nodos','En Xboard, no imprime la PV en iteraciones por debajo de ese número de nodos.']
+    ],
+    en: [
+      ['limitstrength','true / false','Enable or disable strength regulation (LimitStrength only).'],
+      ['elo','700 – 2700','Target strength.'],
+      ['elo_type','FIDE, USCF, ACTIVE, CCRL','Rating scale (FIDE by default).'],
+      ['style','1 – 5','Very passive (1) to very aggressive (5); 3 is normal. Not implemented at the moment.'],
+      ['adjust_strength','-200 – 200','Fine tuning of Elo without changing the formulas.'],
+      ['diff_ssdf_active','-200 – 0','Difference between SSDF and ACTIVE lists (ACTIVE only).'],
+      ['easylevel','0 – 10','Easy level; 0 uses Elo regulation.'],
+      ['ownbook','true / false','Use the engine own opening book.'],
+      ['book','path','PolyGlot file; if it is in the same folder, just the name.'],
+      ['hash','MB','Hash table size (initial value 256).'],
+      ['egbb_path · egbb_men · egbb_cache_size · egbb_load_type · use_egbb','path · pieces · MB · 0/1 · 0/1','Scorpio bitbases (default 4 men, 4 MB cache, load 1).'],
+      ['egtb_path · egtb_cache_size · use_egtb','path · MB · 0/1','Gaviota tablebases (default ../gtb/gtb4/, 16 MB cache).'],
+      ['noise','nodes','In Xboard, do not print the PV below that node count.']
+    ]
+  },
+  timeline: [
+    {v:'2004', d:'31 jul 2004', cur:false, es:'Nace Eire 1.0 (~1400 Elo), llamado como el pub donde Pedro jugaba. Evaluación material + tablas pieza-casilla; aún no reconoce la repetición.', en:'Eire 1.0 is born (~1400 Elo), named after the pub where Pedro played. Material + piece-square tables; repetition rule still missing.'},
+    {v:'2005', d:'16 ene 2005', cur:false, es:'Primera versión pública: DanaSah 1.0 (~1800 Elo), con búsqueda PVS, null move, quiescencia, regla de 50 jugadas y tres repeticiones. En 2005 llegan el libro Frenzee (1.3.4), hash y lazy eval (1.6) y movilidad + ponder (1.7p).', en:'First public release: DanaSah 1.0 (~1800 Elo), with PVS search, null move, quiescence, 50-move and threefold rules. 2005 also brings the Frenzee book (1.3.4), hash and lazy eval (1.6), mobility + ponder (1.7p).'},
+    {v:'2006–07', d:'2006–2007', cur:false, es:'Bitbases Scorpio de 4 piezas (2.03), LMR, caché de evaluación y, en 2.85, bitbases de 5 piezas y comando analyze (CCRL 40/15 actual: 2394).', en:'4-men Scorpio bitbases (2.03), LMR, evaluation cache and, in 2.85, 5-men bitbases and analyze command (current CCRL 40/15: 2394).'},
+    {v:'2008', d:'2008', cur:false, es:'Libros Rebel/Prodeo (3.13), Chess960 (3.70 FRC) y Open de Primavera de Gros: la versión 3.63 juega contra humanos y gana sus tres partidas antes de que Pedro tuviera que retirarse por una operación (CCRL 40/15 actual: 2398).', en:'Rebel/Prodeo books (3.13), Chess960 (3.70 FRC) and the Gros Spring Open: version 3.63 plays humans and wins its three games before Pedro had to withdraw for surgery (current CCRL 40/15: 2398).'},
+    {v:'2009–13', d:'2009–2013', cur:false, es:'Serie 4.x y 5.x: en CCRL 40/15 (lista de dic-2026), de 2510 (4.24) a 2555 (5.07). La 5.07 añade ventanas de aspiración, IID, static null move, LMP y delta pruning.', en:'4.x and 5.x series: in CCRL 40/15 (Dec 2026 list), from 2510 (4.24) to 2555 (5.07). 5.07 adds aspiration windows, IID, static null move, LMP and delta pruning.'},
+    {v:'2017', d:'6 feb 2017', cur:false, es:'DanaSah 6.5: llega el protocolo UCI, LimitStrength sustituye a DanaSahZ y se añaden bitbases Scorpio de 6 piezas y tablebases Gaviota de 5.', en:'DanaSah 6.5: UCI protocol arrives, LimitStrength replaces DanaSahZ, and 6-men Scorpio bitbases and 5-men Gaviota tablebases are added.'},
+    {v:'2018–19', d:'2018–2019', cur:false, es:'7.3, 7.9 (corrección de SEE) y 8.3 (reemplazo en hash, hash en qsearch, ajustes de evaluación).', en:'7.3, 7.9 (SEE fix) and 8.3 (hash replacement, qsearch hash, evaluation tweaks).'},
+    {v:'2021', d:'31 dic 2021', cur:false, es:'DanaSah 8.8 y 9.0 dan el salto a NNUE (dananet1 y dananet2). CCRL 40/15 (lista de dic-2026): 8.8 → 3181, 9.0 → 3226.', en:'DanaSah 8.8 and 9.0 make the jump to NNUE (dananet1 and dananet2). CCRL 40/15 (Dec 2026 list): 8.8 → 3181, 9.0 → 3226.'},
+    {v:'2023', d:'19 oct 2023', cur:true, es:'DanaSah 9.1: red dananet3 (+15 Elo aprox.), corrección del error sin NNUE, primera versión Linux con NNUE y LimitStrength actualizada. Android 9.0 compilado por Archimedeschess. CCRL 40/15 (dic-2026): 3251 con la 9.1 de 64 bits.', en:'DanaSah 9.1: dananet3 network (~+15 Elo), fix for the non-NNUE evaluation bug, first Linux build with NNUE and updated LimitStrength. Android 9.0 compiled by Archimedeschess. CCRL 40/15 (Dec 2026): 3251 for 9.1 64-bit.'}
+  ],
+  stories: [
+    {big:'2004', es:['El pub Eire', 'El nombre original, Eire, es el de un pub irlandés donde Pedro pensó el programa para un torneo local. El nombre actual viene de Dana (Daniela) y Șah, “ajedrez” en rumano.'], en:['The Eire pub', 'The original name, Eire, comes from an Irish pub where Pedro planned the program for a local tournament. The current name comes from Dana (Daniela) and Șah, “chess” in Romanian.']},
+    {big:'3', es:['Exhibiciones vs GM Mario Gómez', 'En las inauguraciones del torneo Eire-Bankoa: 2005 (2-1 para Mario, 10 min), 2007 (1,5-1,5, 15 min) y 2008 (2-0 para DanaSah en Chess960, 20 min).'], en:['Exhibitions vs GM Mario Gómez', 'At the Eire-Bankoa tournament openings: 2005 (Mario won 2-1, 10 min), 2007 (1.5-1.5, 15 min) and 2008 (DanaSah won 2-0 in Chess960, 20 min).']},
+    {big:'2008', es:['IV Open de Primavera de Gros', 'DanaSah iba a jugar el open contra humanos del 3 de mayo al 14 de junio de 2008. Ganó sus tres primeras partidas, pero Pedro tuvo que abandonar tras una operación quirúrgica.'], en:['IV Gros Spring Open', 'DanaSah was set to play the open against humans from 3 May to 14 June 2008. It won its first three games, but Pedro had to withdraw after surgery.']}
+  ],
+  archive: [
+    ['Eire 1.0','31-07-2004','~1400','Primera versión; evaluación material + piece-square tables.','First version; material + piece-square tables.'],
+    ['DanaSah 1.0','16-01-2005','~1800','Primera versión pública: PVS, null move, quiescencia, 50 jugadas y repetición.','First public release: PVS, null move, quiescence, 50-move and repetition.'],
+    ['1.2','01-03-2005','1916','Corrige generación de capturas; null move adaptativo.','Capture generation fix; adaptive null move.'],
+    ['1.3.4','19-04-2005','1919','Libro Frenzee; mejoras de peones, torres y rey.','Frenzee book; pawns, rooks and king improvements.'],
+    ['1.6','06-07-2005','2167','Hash, lazy eval e history pruning.','Hash, lazy eval and history pruning.'],
+    ['1.7p','08-12-2005','2245','Movilidad y ponder.','Mobility and ponder.'],
+    ['2.03','06-02-2006','2263','Bitbases Scorpio de 4 piezas.','4-men Scorpio bitbases.'],
+    ['2.16','21-04-2006','~2325','Seguridad del rey.','King safety.'],
+    ['2.26','12-06-2006','2416','LMR también en nodos PV.','LMR also at PV nodes.'],
+    ['2.44','11-09-2006','2341','Alfiles de distinto color; extensiones de peón.','Opposite-coloured bishops; pawn extensions.'],
+    ['2.73','13-11-2006','2351','Caché de evaluación y delta pruning.','Evaluation cache and delta pruning.'],
+    ['2.85','13-02-2007','2394','Bitbases Scorpio de 5 piezas y comando analyze.','5-men Scorpio bitbases and analyze command.'],
+    ['3.13','04-06-2007','—','Libros Rebel/Prodeo.','Rebel/Prodeo books.'],
+    ['3.70 FRC','03-06-2008','—','Razoring, tempo y Chess960.','Razoring, tempo and Chess960.'],
+    ['3.97b FRC','10-09-2008','—','Bitbases durante la búsqueda; hash dinámico.','Bitbases during search; dynamic hash.'],
+    ['4.24','13-05-2009','2510','Correcciones de tiempo y chess960.','Time control and chess960 fixes.'],
+    ['4.60','06-09-2010','2526','Cambios en la búsqueda.','Search changes.'],
+    ['4.66','07-07-2011','2524','Función root en la búsqueda.','Root function in search.'],
+    ['4.88','25-01-2012','2541','Corrección de crash y de tiempo.','Crash and time fixes.'],
+    ['4.89 (Pocket PC)','04-02-2012','—','Versión oficial para Pocket PC (MobileThinker).','Official Pocket PC build (MobileThinker).','https://drive.google.com/file/d/1OWPdfFbuAFyG2L-NZj4Ub_8UnGkpuavv/view?usp=sharing'],
+    ['4.89 (Mac)','14-06-2012','—','Versión oficial para Mac, compilada por Julien Marcel.','Official Mac build, compiled by Julien Marcel.','https://drive.google.com/file/d/174BNB_O83XerSBqzi1fR3kmtWF1DGGFi/view?usp=sharing'],
+    ['5.00','09-10-2012','2538','Razoring y SEE; ajustes de finales.','Razoring and SEE; endgame tweaks.'],
+    ['5.07','09-07-2013','2555','Aspiration windows, IID, static null move, LMP, delta pruning.','Aspiration windows, IID, static null move, LMP, delta pruning.'],
+    ['6.5','06-02-2017','2596','UCI, LimitStrength, 6 piezas Scorpio y 5 Gaviota.','UCI, LimitStrength, 6-men Scorpio and 5-men Gaviota.','https://drive.google.com/file/d/1M-8RsyLzmD3bRNACCeEdb_Zux9WooxpG/view?usp=sharing'],
+    ['7.0','09-10-2017','2606','Windows y Android.','Windows and Android.','https://www.mediafire.com/file/3etzebojenr69kn/danasah70.zip/file'],
+    ['7.3','12-05-2018','2636','Solo ejecutable para Windows; más poda.','Windows executable only; more pruning.','https://www.mediafire.com/file/8kep0kwaca1kkzf/danasah730.zip/file'],
+    ['7.9','29-05-2019','2632','Corrección de SEE y evaluación simplificada.','SEE fix and simplified evaluation.','https://www.mediafire.com/file/1bwk186vqrov1n6/danasah790.zip/file'],
+    ['8.3','20-10-2019','2698','Hash en qsearch y ajustes de evaluación.','Hash in qsearch and evaluation tweaks.','https://www.mediafire.com/file/k6pmbx1l2snlaiw/danasah830.zip/file'],
+    ['8.8 / 9.0','31-12-2021','3181 / 3226','Llega NNUE (dananet1 y dananet2); CCRL 40/15.','NNUE arrives (dananet1 and dananet2); CCRL 40/15.','https://www.mediafire.com/file/o1s3ssolibq4fbm/danasah88-90.zip/file'],
+    ['9.1','19-10-2023','3251','dananet3, corrección sin NNUE, Linux y LimitStrength actualizada; CCRL 40/15.','dananet3, non-NNUE fix, Linux and updated LimitStrength; CCRL 40/15.','https://www.mediafire.com/file/o4va53hqwfzb11r/danasah91.zip/file']
+  ],
+  credits: [
+    {es:['Pedro Castro','autor del motor (Euskadi, España)'], en:['Pedro Castro','engine author (Basque Country, Spain)']},
+    {es:['Jeroen Noomen y Ed Schroder','libro de aperturas Rebel/Prodeo en formato PolyGlot'], en:['Jeroen Noomen and Ed Schroder','Rebel/Prodeo opening book in PolyGlot format']},
+    {es:['Daniel Shawul','bitbases de Scorpio'], en:['Daniel Shawul','Scorpio bitbases']},
+    {es:['Miguel Ballicora','tablebases de Gaviota'], en:['Miguel Ballicora','Gaviota tablebases']},
+    {es:['Bruce Moreland y Ed Schroder','páginas sobre búsqueda PVS y quiescencia'], en:['Bruce Moreland and Ed Schroder','PVS and quiescence search pages']},
+    {es:['Miguel Izquierdo (Popochin)','tablas de transposición'], en:['Miguel Izquierdo (Popochin)','transposition tables']},
+    {es:['Pham Hong Nguyen (Firstchess)','representación del tablero de 64 elementos'], en:['Pham Hong Nguyen (Firstchess)','64-element board representation']},
+    {es:['Archimedeschess','compilaciones de DanaSah para Android'], en:['Archimedeschess','DanaSah builds for Android']},
+    {es:['Jim Ablett, Graham Banks, Oscar A. Orozco, David Dahlem y Rafa Izquierdo','logos históricos de DanaSah'], en:['Jim Ablett, Graham Banks, Oscar A. Orozco, David Dahlem and Rafa Izquierdo','historic DanaSah logos']},
+    {es:['Organizadores, probadores y autores','que comparten torneos, pruebas e ideas'], en:['Organizers, testers and authors','who share tournaments, tests and ideas']}
+  ]
+};
+
+const I18N = {
+  es: {
+    'nav.news':'Novedades','nav.limit':'LimitStrength','nav.download':'Descargar','nav.features':'Características','nav.config':'Configuración','nav.elo':'Elo Vasco','nav.history':'Historia','nav.archive':'Archivo','nav.cta':'Descargar 9.1','nav.ctaShort':'ZIP',
+    'hero.eyebrow':'Motor freeware · Desde 2004 · Hecho en Euskadi',
+    'hero.tagline':'UCI + Xboard · NNUE dananet3 · Windows, Linux y Android. Un motor con dos personalidades: a toda fuerza o a tu nivel.',
+    'hero.desc':'El nombre lo dice todo: Dana (Daniela) + Șah, ajedrez en rumano. Pedro Castro lo desarrolla desde 2004, cuando nació como Eire 1.0 en un pub de Euskadi. Veinte años después, la serie 9.x da el salto a las redes neuronales NNUE.',
+    'hero.btnDownload':'Descargar DanaSah 9.1','hero.btnSmall':'ZIP · Windows 32/64 + Linux 64','hero.btnPlay':'Jugar online','hero.copy':'Copiar','hero.copied':'¡Copiado!',
+    'hero.v1':'NNUE dananet3','hero.v2':'CCRL 3251 · 9.1 64-bit','hero.v3':'UCI + Xboard + Chess960','hero.v4':'LimitStrength · 700–2700 Elo',
+    'new.eyebrow':'Novedades','new.title1':'La versión','new.sub':'Publicada el 19 de octubre de 2023. Estas son las claves del salto a la serie 9.x.',
+    'ls.eyebrow':'Un motor, dos versiones','ls.title1':'DanaȘah o DanaȘah','ls.sub':'A toda fuerza para torneos y análisis, o con fuerza limitada para jugar contra personas, máquinas dedicadas o motores más flojos.',
+    'ls.stdSub':'El motor en plena forma','ls.stdP1':'NNUE dananet3','ls.stdP2':'CCRL 3251 (9.1 64-bit, 40/15)','ls.stdP3':'Torneos · análisis · test',
+    'ls.lsSub':'La misma familia, pensada para jugar contra humanos','ls.lsP1':'Elo 700–2700','ls.lsP2':'FIDE · USCF · ACTIVE · CCRL','ls.lsP3':'10 niveles fáciles',
+    'ls.levelsTitle':'Los 10 niveles fáciles (easylevel)',
+    'ls.levelsNote':'Con easylevel distinto de 0 el motor elige un Elo aleatorio dentro del intervalo de cada nivel en cada partida; no hace falta activar limitstrength y el valor de elo no se usa. El nivel 0 deja la regulación por Elo.',
+    'dl.eyebrow':'Descarga','dl.title1':'Llévate','dl.sub':'Paquete oficial para Windows y Linux. También puedes descargarlo desde MediaFire o jugar online a la versión LimitStrength.',
+    'dl.meta':'57.630.988 bytes · Windows 32/64 bits y Linux 64 bits · AVX2, modern, SSE2 y basic','dl.btnZip':'Descargar 9.1 (espejo)','dl.btnZipSmall':'ZIP oficial · rápido y con HTTPS','dl.btnMediafire':'MediaFire original','dl.altTitle':'Otras descargas y recursos','dl.altWebgui':'Jugar online (Web GUI)','dl.altOld':'Web original en Google Sites',
+    'dl.insideTitle':'Qué lleva dentro','dl.note':'Freeware y software libre con licencia GNU GPL v3 · © Pedro Castro. Incluye código fuente.',
+    'dl.androidT':'Android 9.0 (arm7 / arm8)','dl.androidD':'Compilado por Archimedeschess: versión normal y LimitStrength para Android de 32 y 64 bits.',
+    'dl.andNoteT':'Nota para Android 10 o superior','dl.andNoteD':'DanaSah no es OEX: usa DroidFish desde F-Droid o Chess for Android 6.2.1. Para NNUE indica la ruta completa a dananet2.nnue (memoria interna).',
+    'dl.tbT':'Finales: bitbases y tablebases','dl.tbD':'Bitbases Scorpio de 5 piezas (205 MB) y tablebases Gaviota de 4 piezas (26 MB). El paquete ya trae 4 piezas Scorpio y 3 Gaviota.',
+    'feat.eyebrow':'Características','feat.title1':'Veinte años de','feat.title2':'programación de ajedrez de verdad','feat.sub':'De Eire 1.0 a la NNUE dananet3: búsqueda, evaluación, finales y variantes.',
+    'cfg.eyebrow':'Configuración','cfg.title1':'Ajustado','cfg.title2':'a tu gusto','cfg.sub':'En Xboard se configura con danacfg.txt (junto al ejecutable); en UCI, desde las opciones de la interfaz.',
+    'cfg.tabFile':'danacfg.txt (Xboard)','cfg.tabParams':'Parámetros','cfg.tabEnd':'Finales','cfg.thParam':'Parámetro','cfg.thValue':'Valores','cfg.thDesc':'Para qué sirve',
+    'cfg.n1t':'danacfg.txt y Xboard','cfg.n1d':'El archivo va en la misma carpeta que el ejecutable. Edítalo con el Bloc de notas, guárdalo y reinicia el motor para que lea los cambios. El mismo ejecutable sirve para Xboard y UCI: solo indica a la interfaz qué protocolo usar.',
+    'cfg.n2t':'En UCI','cfg.n2d':'No hay archivo de configuración: los parámetros se cambian en la interfaz y suelen aplicarse al instante (reinicia o empieza partida nueva si quieres asegurarte). Si una GUI antigua no envía ucinewgame, activa «GUI Has Ucinewgame Command» (por ejemplo, Fritz 9).',
+    'cfg.n3t':'Libro y fuerza','cfg.n3d':'El libro PolyGlot (Rebel/Prodeo) es opcional: actívalo con ownbook o el checkbox OwnBook de la GUI. En LimitStrength la profundidad del libro depende del Elo: unos elo/100 medios movimientos (entre 1 y 25).',
+    'cfg.n4t':'Chess960','cfg.n4d':'Soporta xFEN (KQkq) y ShredderFEN (HAha). En Xboard no hay que activar nada; en UCI marca UCI_chess960. Compatible con posiciones iniciales Fischer Random.',
+    'play.eyebrow':'Juega ahora','play.title':'¿Te atreves con DanaSah LimitStrength?','play.desc':'Prueba la versión de fuerza limitada directamente en el navegador, sin instalar nada. Elige nivel y juega una partida contra el motor.','play.btn':'Abrir el Web GUI',
+    'elo.eyebrow':'Calculadora','elo.title2':'↔ Elo FIDE','elo.sub':'Convierte entre el Elo Vasco y el Elo FIDE con la fórmula del estudio de Pedro Castro. Es una media aproximada, no una equivalencia exacta.',
+    'elo.modeV2F':'Vasco → FIDE','elo.modeF2V':'FIDE → Vasco','elo.swap':'Cambiar sentido','elo.legCurve':'Conversión del estudio','elo.legDiag':'Referencia 1:1','elo.legPoint':'Tu valor',
+    'hist.eyebrow':'Historia','hist.title1':'De Eire 1.0 a','hist.sub':'El nombre nació en un pub irlandés: Eire. Lo que empezó como un programa para un torneo local es hoy un motor con veinte años de evolución.',
+    'arch.eyebrow':'Archivo','arch.title1':'Versiones','arch.title2':'antiguas','arch.sub':'Todas las versiones del motor desde 2004, con su fecha y su Elo CCRL 40/15 cuando está disponible.',
+    'arch.thVer':'Versión','arch.thDate':'Fecha','arch.thElo':'Elo','arch.thNotes':'Notas','arch.note':'Solo se enlazan versiones oficiales publicadas en la web antigua: de 4.89 y 6.5 en adelante, los enlaces van a Google Drive o MediaFire originales. Las versiones 1.x–5.07 tenían enlaces antiguos de Google Pages que ya no están disponibles; si aparecen copias oficiales, se añadirán. Elo: CCRL 40/15, lista completa de 18-dic-2026 (1 CPU); — = sin dato en esa lista. Los valores de 1.x–2.26 son el Elo histórico de la web antigua.',
+    'prog.eyebrow':'Programación','prog.title1':'Aprende cómo se hace','prog.title2':'un motor','prog.sub':'DanaSah es software libre (GPLv3) y Pedro escribió un curso en español para entender por dentro un motor de ajedrez en C.',
+    'prog.c1t':'Dentro de un motor de ajedrez','prog.c1d':'Catorce lecciones en PDF con su código en C: desde las definiciones y variables hasta la generación de movimientos, el protocolo Xboard, FEN, libro de aperturas, bitbases, ataques y la búsqueda. Incluye guía de IDEs gratuitos y dos vídeos de ejemplo.','prog.btn':'Abrir carpeta del curso (Google Drive)',
+    'prog.n1t':'Código abierto','prog.n1d':'DanaSah se distribuye bajo licencia GNU GPL v3. El código fuente en C está incluido en el paquete de descarga, en la carpeta src.',
+    'prog.n2t':'Nombres en castellano','prog.n2d':'Los archivos del motor usan nombres castellanos (definiciones.h, variables.c, buscar, movimientos, atacado…). El curso aprovecha ese código real para explicar desde cero la programación en C.',
+    'prog.n3t':'Vídeos','prog.n3d':'Dos vídeos complementarios muestran cómo montar Dev-C++ y cómo compilar ejecutables de 32 y 64 bits. Los encontrarás en la carpeta del curso.',
+    'cred.eyebrow':'Créditos','cred.title1':'Hecho con ayuda','cred.sub':'DanaȘah existe gracias a estas personas y proyectos.','cred.authors':'DanaȘah es un motor de Pedro Castro (Euskadi, España). Nació en 2004 como Eire y en 2005 adoptó su nombre actual.','cred.license':'GNU GPL v3 · software libre y código abierto',
+    'foot.tag':'Motor de ajedrez · UCI + Xboard · NNUE','foot.play':'Jugar online ↗','foot.old':'Web antigua ↗','foot.elo':'Calculadora Elo Vasco ↗','foot.chat':'Chat / Preguntas ↗','foot.copy':'© Pedro Castro · DanaȘah 9.1 · GNU GPL v3','foot.made':'Octubre de 2023'
+  },
+  en: {
+    'nav.news':"What's new",'nav.limit':'LimitStrength','nav.download':'Download','nav.features':'Features','nav.config':'Configuration','nav.elo':'Basque Elo','nav.history':'History','nav.archive':'Archive','nav.cta':'Download 9.1','nav.ctaShort':'ZIP',
+    'hero.eyebrow':'Freeware engine · Since 2004 · Basque Country',
+    'hero.tagline':'UCI + Xboard · NNUE dananet3 · Windows, Linux and Android. One engine, two personalities: full strength or at your level.',
+    'hero.desc':'The name says it all: Dana (Daniela) + Șah, chess in Romanian. Pedro Castro has developed it since 2004, when it was born as Eire 1.0 in a Basque pub. Twenty years later, the 9.x line makes the leap to NNUE neural networks.',
+    'hero.btnDownload':'Download DanaSah 9.1','hero.btnSmall':'ZIP · Windows 32/64 + Linux 64','hero.btnPlay':'Play online','hero.copy':'Copy','hero.copied':'Copied!',
+    'hero.v1':'NNUE dananet3','hero.v2':'CCRL 3251 · 9.1 64-bit','hero.v3':'UCI + Xboard + Chess960','hero.v4':'LimitStrength · 700–2700 Elo',
+    'new.eyebrow':"What's new",'new.title1':'Version','new.sub':'Released on October 19, 2023. These are the highlights of the 9.x line.',
+    'ls.eyebrow':'One engine, two builds','ls.title1':'DanaȘah or DanaȘah','ls.sub':'Full strength for tournaments and analysis, or limited strength to play against humans, dedicated machines or weaker engines.',
+    'ls.stdSub':'The engine at full power','ls.stdP1':'NNUE dananet3','ls.stdP2':'CCRL 3251 (9.1 64-bit, 40/15)','ls.stdP3':'Tournaments · analysis · testing',
+    'ls.lsSub':'The same family, designed to play against humans','ls.lsP1':'Elo 700–2700','ls.lsP2':'FIDE · USCF · ACTIVE · CCRL','ls.lsP3':'10 easy levels',
+    'ls.levelsTitle':'The 10 easy levels (easylevel)',
+    'ls.levelsNote':'With easylevel other than 0 the engine picks a random Elo inside the level window every game; limitstrength does not need to be enabled and the elo value is ignored. Level 0 keeps Elo regulation.',
+    'dl.eyebrow':'Download','dl.title1':'Get','dl.sub':'Official package for Windows and Linux. You can also download it from MediaFire or play the LimitStrength version online.',
+    'dl.meta':'57,630,988 bytes · Windows 32/64 bits and Linux 64 bits · AVX2, modern, SSE2 and basic','dl.btnZip':'Download 9.1 (mirror)','dl.btnZipSmall':'Official ZIP · fast and over HTTPS','dl.btnMediafire':'Original MediaFire','dl.altTitle':'More downloads and resources','dl.altWebgui':'Play online (Web GUI)','dl.altOld':'Original Google Sites page',
+    'dl.insideTitle':"What's inside",'dl.note':'Freeware and free software under GNU GPL v3 · © Pedro Castro. Source code included.',
+    'dl.androidT':'Android 9.0 (arm7 / arm8)','dl.androidD':'Compiled by Archimedeschess: standard and LimitStrength builds for 32-bit and 64-bit Android.',
+    'dl.andNoteT':'Note for Android 10 or newer','dl.andNoteD':'DanaSah is not OEX: use DroidFish from F-Droid or Chess for Android 6.2.1. For NNUE, give the full path to dananet2.nnue (internal storage).',
+    'dl.tbT':'Endgames: bitbases and tablebases','dl.tbD':'5-men Scorpio bitbases (205 MB) and 4-men Gaviota tablebases (26 MB). The package already includes 4-men Scorpio and 3-men Gaviota.',
+    'feat.eyebrow':'Features','feat.title1':'Twenty years of','feat.title2':'real chess programming','feat.sub':'From Eire 1.0 to NNUE dananet3: search, evaluation, endgames and variants.',
+    'cfg.eyebrow':'Configuration','cfg.title1':'Tuned','cfg.title2':'your way','cfg.sub':'On Xboard it is configured with danacfg.txt (next to the executable); on UCI, from the GUI options.',
+    'cfg.tabFile':'danacfg.txt (Xboard)','cfg.tabParams':'Parameters','cfg.tabEnd':'Endgames','cfg.thParam':'Parameter','cfg.thValue':'Values','cfg.thDesc':'What it does',
+    'cfg.n1t':'danacfg.txt and Xboard','cfg.n1d':'The file lives in the same folder as the executable. Edit it with Notepad, save it and restart the engine to apply the changes. The same binary works for Xboard and UCI: just tell the GUI which protocol to use.',
+    'cfg.n2t':'On UCI','cfg.n2d':'There is no configuration file: parameters are changed in the GUI and usually apply instantly (restart or start a new game to be sure). If an old GUI does not send ucinewgame, enable “GUI Has Ucinewgame Command” (e.g. Fritz 9).',
+    'cfg.n3t':'Book and strength','cfg.n3d':'The PolyGlot book (Rebel/Prodeo) is optional: enable it with ownbook or the GUI OwnBook checkbox. In LimitStrength the book depth depends on Elo: about elo/100 half-moves (between 1 and 25).',
+    'cfg.n4t':'Chess960','cfg.n4d':'Supports xFEN (KQkq) and ShredderFEN (HAha). On Xboard nothing needs to be enabled; on UCI tick UCI_chess960. Works with Fischer Random starting positions.',
+    'play.eyebrow':'Play now','play.title':'Up for DanaSah LimitStrength?','play.desc':'Try the limited-strength version right in your browser, no installation needed. Pick a level and play a game against the engine.','play.btn':'Open the Web GUI',
+    'elo.eyebrow':'Calculator','elo.title2':'↔ FIDE Elo','elo.sub':'Convert between Basque Elo and FIDE Elo with the formula from Pedro Castro’s study. It is an approximate average, not an exact equivalence.',
+    'elo.modeV2F':'Basque → FIDE','elo.modeF2V':'FIDE → Basque','elo.swap':'Swap direction','elo.legCurve':'Study conversion','elo.legDiag':'1:1 reference','elo.legPoint':'Your value',
+    'hist.eyebrow':'History','hist.title1':'From Eire 1.0 to','hist.sub':'The name was born in an Irish pub: Eire. What started as a program for a local tournament is now an engine with twenty years of evolution.',
+    'arch.eyebrow':'Archive','arch.title1':'Old','arch.title2':'versions','arch.sub':'Every engine version since 2004, with its date and CCRL 40/15 Elo when available.',
+    'arch.thVer':'Version','arch.thDate':'Date','arch.thElo':'Elo','arch.thNotes':'Notes','arch.note':'Only official versions published on the old website are linked: from 4.89 and 6.5 onwards, links go to the original Google Drive or MediaFire files. Versions 1.x–5.07 had old Google Pages links that are no longer available; if official copies turn up, they will be added. Elo: CCRL 40/15 complete list, 18 Dec 2026 (1 CPU); — = no entry in that list. 1.x–2.26 values are the historic Elo from the old site.',
+    'prog.eyebrow':'Programming','prog.title1':'Learn how an engine','prog.title2':'is made','prog.sub':'DanaSah is free software (GPLv3) and Pedro wrote a Spanish course to understand a chess engine in C from the inside.',
+    'prog.c1t':'Inside a chess engine','prog.c1d':'Fourteen PDF lessons with their C code: from definitions and variables to move generation, the Xboard protocol, FEN, opening book, bitbases, attacks and search. Includes a free IDE guide and two sample videos.','prog.btn':'Open the course folder (Google Drive)',
+    'prog.n1t':'Open source','prog.n1d':'DanaSah is released under the GNU GPL v3 licence. The C source code is included in the download package, in the src folder.',
+    'prog.n2t':'Spanish names','prog.n2d':'The engine files use Spanish names (definiciones.h, variables.c, buscar, movimientos, atacado…). The course uses that real code to teach C programming from scratch.',
+    'prog.n3t':'Videos','prog.n3d':'Two companion videos show how to set up Dev-C++ and how to build 32-bit and 64-bit executables. You will find them in the course folder.',
+    'cred.eyebrow':'Credits','cred.title1':'Built with help','cred.sub':'DanaSah exists thanks to these people and projects.','cred.authors':'DanaSah is an engine by Pedro Castro (Basque Country, Spain). It was born in 2004 as Eire and took its current name in 2005.','cred.license':'GNU GPL v3 · free and open-source software',
+    'foot.tag':'Chess engine · UCI + Xboard · NNUE','foot.play':'Play online ↗','foot.old':'Old site ↗','foot.elo':'Basque Elo calculator ↗','foot.chat':'Chat / Questions ↗','foot.copy':'© Pedro Castro · DanaSah 9.1 · GNU GPL v3','foot.made':'October 2023'
+  }
+};
+
+const ICONS = {
+  code:'<path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/>',
+  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  levels:'<path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  android:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 18h6"/>',
+  bug:'<circle cx="12" cy="13" r="5"/><path d="M12 8V4M7 6l2 2M17 6l-2 2M3 13h4M17 13h4M5 19l2.5-2M19 19l-2.5-2"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  platforms:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>'
+};
+function svg(ic){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[ic]||ICONS.chip)+'</svg>'; }
+
+let lang = localStorage.getItem('danasah-lang') || ((navigator.language||'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+
+function build(){
+  const T = I18N[lang];
+  const tick = document.getElementById('tickerTrack');
+  const items = DATASET.ticker[lang];
+  tick.innerHTML = [...items, ...items].map(t=>`<span>${t}</span>`).join('');
+
+  document.getElementById('newsGrid').innerHTML = DATASET.news.map(n=>{
+    const [t,d] = n[lang];
+    return `<article class="card reveal"><div class="ic-box ${n.cls}">${svg(n.ic)}</div><h3>${t}</h3><p>${d}</p></article>`;
+  }).join('');
+
+  const listHtml = arr => arr.map(([t,d])=>`<li><span><b>${t}</b> — ${d}</span></li>`).join('');
+  document.getElementById('stdList').innerHTML = listHtml(DATASET.stdList[lang]);
+  document.getElementById('lsList').innerHTML = listHtml(DATASET.lsList[lang]);
+
+  document.getElementById('levelsGrid').innerHTML = DATASET.levels.map(l=>{
+    const name = lang==='es'?l[2]:l[1];
+    let subTxt;
+    if (l[0]==='0') subTxt = lang==='es'?'Regulación por Elo':'Elo regulation';
+    else if (l[0]==='1') subTxt = lang==='es'?'Sin Elo fijo':'No fixed Elo';
+    else subTxt = 'Elo ' + l[3].replace('Elo ','');
+    return `<div class="lvl reveal"><span class="num">${l[0]}</span><div><strong>${name}</strong><span>${subTxt}</span></div></div>`;
+  }).join('');
+
+  document.getElementById('insideList').innerHTML = DATASET.inside[lang].map(([b,t])=>`<li><span><b>${b}</b> ${t}</span></li>`).join('');
+
+  document.getElementById('featuresGrid').innerHTML = DATASET.features.map(n=>{
+    const [t,d] = n[lang];
+    return `<article class="card reveal"><div class="ic-box ${n.cls}">${svg(n.ic)}</div><h3>${t}</h3><p>${d}</p></article>`;
+  }).join('');
+
+  document.getElementById('paramBody').innerHTML = DATASET.params[lang].map(([p,v,d])=>`<tr><td>${p}</td><td>${v}</td><td>${d}</td></tr>`).join('');
+
+  document.getElementById('timeline').innerHTML = DATASET.timeline.map(h=>{
+    const date = lang==='es'?h.d:h.d;
+    return `<div class="tl-item reveal ${h.cur?'current':''}"><div class="tl-head"><strong>${h.v}</strong><span>${date}</span></div><p>${h[lang]}</p></div>`;
+  }).join('');
+
+  document.getElementById('stories').innerHTML = DATASET.stories.map(s=>{
+    const [t,d] = s[lang];
+    return `<article class="card story reveal"><div class="big">${s.big}</div><h3>${t}</h3><p>${d}</p></article>`;
+  }).join('');
+
+  document.getElementById('archiveBody').innerHTML = DATASET.archive.map(r=>{
+    const notes = lang==='es'?r[3]:r[4];
+    const dl = r[5] ? ` <a href="${r[5]}" target="_blank" rel="noopener">${lang==='es'?'Descargar':'Download'} ↗</a>` : '';
+    return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${notes}${dl}</td></tr>`;
+  }).join('');
+
+  document.getElementById('creditsGrid').innerHTML = DATASET.credits.map(c=>{
+    const [a,b] = c[lang];
+    return `<div><span><b>${a}</b> — ${b}</span></div>`;
+  }).join('');
+
+  const facts = lang==='es'
+    ? [['2150+','El Elo Vasco y el FIDE coinciden por encima de este nivel'],['~600 jugadores','Base del estudio: listas FIDE y Elo Vasco de julio de 2018 (Miguel Ángel Almansa)'],['2000 Vasco ≈ 1950 FIDE','En 1900 la diferencia ronda 100 puntos; en 1700, unos 200']]
+    : [['2150+','Basque Elo and FIDE Elo are close above this level'],['~600 players','Study base: FIDE lists and July 2018 Basque Elo list (Miguel Ángel Almansa)'],['2000 Basque ≈ 1950 FIDE','Around 1900 the gap is about 100 points; at 1700, about 200']];
+  document.getElementById('eloFacts').innerHTML = facts.map(([a,b])=>`<div class="fact reveal"><strong>${a}</strong><span>${b}</span></div>`).join('');
+
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if (T[k]!==undefined) el.textContent = T[k];
+  });
+  document.querySelectorAll('.copy-btn[data-copy]').forEach(b=>{ b.textContent = T['hero.copy']; });
+  document.documentElement.lang = lang;
+  document.title = lang==='es'
+    ? 'DanaȘah 9.1 — Motor de ajedrez freeware · UCI + Xboard · NNUE'
+    : 'DanaȘah 9.1 — Freeware chess engine · UCI + Xboard · NNUE';
+  const md = document.querySelector('meta[name=description]');
+  if (md) md.content = lang==='es'
+    ? 'DanaȘah 9.1 es un motor de ajedrez freeware de Pedro Castro, compatible con UCI y Xboard, con red NNUE dananet3 y versión LimitStrength de 700 a 2700 Elo.'
+    : 'DanaSah 9.1 is a freeware chess engine by Pedro Castro with UCI and Xboard support, NNUE dananet3 and a LimitStrength build from 700 to 2700 Elo.';
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+  observeReveals();
+}
+
+// Tabs (generic)
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const parent = btn.closest('.tabs');
+    parent.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b===btn));
+    const scope = btn.closest('section');
+    scope.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id==='pane-'+btn.dataset.tab));
+  });
+});
+
+// Copy buttons
+document.addEventListener('click', async (e)=>{
+  const b = e.target.closest('.copy-btn[data-copy]'); if(!b) return;
+  const el = document.querySelector(b.getAttribute('data-copy')); if(!el) return;
+  const text = el.innerText;
+  try { await navigator.clipboard.writeText(text); }
+  catch(err){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} ta.remove(); }
+  const old = b.textContent; b.textContent = I18N[lang]['hero.copied']; b.classList.add('ok');
+  setTimeout(()=>{ b.textContent = I18N[lang]['hero.copy']; b.classList.remove('ok'); }, 1800);
+});
+
+// Language
+document.querySelectorAll('.lang button').forEach(btn=>btn.addEventListener('click', ()=>{ lang = btn.dataset.lang; localStorage.setItem('danasah-lang', lang); build(); }));
+
+// Mobile menu
+const burger = document.getElementById('burger'); const nl = document.getElementById('navlinks');
+burger.addEventListener('click', ()=>{
+  const open = nl.classList.toggle('open'); burger.setAttribute('aria-expanded', open);
+  burger.innerHTML = open ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+});
+nl.querySelectorAll('a').forEach(a=>a.addEventListener('click', ()=>{ nl.classList.remove('open'); burger.setAttribute('aria-expanded','false'); }));
+
+const header = document.querySelector('header.site');
+window.addEventListener('scroll', ()=>{ header.classList.toggle('scrolled', window.scrollY > 8); }, {passive:true});
+
+// Reveals
+let io;
+function observeReveals(){
+  if (!('IntersectionObserver' in window)) { document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in')); return; }
+  if (io) io.disconnect();
+  io = new IntersectionObserver((entries)=>{ entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }); }, {threshold:.07, rootMargin:'0px 0px -30px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>{ if(!el.classList.contains('in')) io.observe(el); });
+}
+
+build();
+</script>
+</body>
+</html>
